@@ -1,4 +1,5 @@
 import { barberiaConfig } from '../../config/whatsapp';
+import { AVISO_ORDEN_DE_LLEGADA, avisoOrdenDeLlegadaVigente } from '../../config/temporada';
 
 export const NOMBRE_PLACEHOLDER_CLIENTE = 'Cliente WhatsApp';
 
@@ -75,7 +76,7 @@ Toca *Ver opciones* para elegir:`,
 
 💡 _Guárdalo para modificar o cancelar tu cita_
 
-¡Le esperamos! 💈`,
+¡Le esperamos! 💈${avisoOrdenDeLlegadaVigente() ? `\n\n${AVISO_ORDEN_DE_LLEGADA}` : ''}`,
 
   MOSTRAR_CITAS_ACTIVAS: (citas: Array<{ numero: number; radicado: string; servicio: string; fecha: string; hora: string }>) => {
     let mensaje = `📋 *Sus citas activas:*\n\n`;

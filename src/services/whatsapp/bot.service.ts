@@ -9,6 +9,7 @@ import { citasService } from '../citas.service';
 import { notificacionesService } from '../notificaciones.service';
 import { ConversationState, ConversationContext } from '../../types';
 import { botConfig, barberiaConfig } from '../../config/whatsapp';
+import { AVISO_ORDEN_DE_LLEGADA, esFechaOrdenDeLlegada } from '../../config/temporada';
 
 // Ids de botones/filas del bot (menu_agendar, hora_3, cita_RAD-XXXX...): una sola palabra con
 // guion bajo. Si llega uno que el estado actual no espera (doble toque, botón de un mensaje
@@ -280,9 +281,14 @@ export class WhatsAppBotService {
     }
   }
 
-  private async avanzarAFecha(telefono: string, contexto: ConversationContext, conversacionId: string) {
-    await whatsappMessagesService.enviarMensajeConBotones(telefono, MENSAJES.SOLICITAR_FECHA_TEXTO(), [
-      { id: 'fecha_hoy', title: '📅 Hoy' }, { id: 'fecha_manana', title: '📅 Mañana' }, { id: 'fecha_otro_dia', title: '📅 Otro día' },
+  private async avanzarAFecha(telefono: string, contexto: ConversationContext, conversacionId: string, aviso?: string) {
+    const hoy = new Date();
+    const manana = new Date(); manana.setDate(manana.getDate() + 1);
+    // "Hoy" y "Mañana" no se ofrecen si caen en un día sin citas.
+    await whatsappMessagesService.enviarMensajeConBotones(telefono, `${aviso ? `${aviso}\n\n` : ''}${MENSAJES.SOLICITAR_FECHA_TEXTO()}`, [
+      ...(esFechaOrdenDeLlegada(hoy) ? [] : [{ id: 'fecha_hoy', title: '📅 Hoy' }]),
+      ...(esFechaOrdenDeLlegada(manana) ? [] : [{ id: 'fecha_manana', title: '📅 Mañana' }]),
+      { id: 'fecha_otro_dia', title: '📅 Otro día' },
     ]);
     await this.actualizarConversacion(conversacionId, 'ESPERANDO_FECHA', contexto);
   }
@@ -324,6 +330,11 @@ export class WhatsAppBotService {
     const maxFecha = new Date(hoy); maxFecha.setDate(maxFecha.getDate() + 7);
     if (fechaLocal > maxFecha) {
       await whatsappMessagesService.enviarMensajeConBotones(telefono, `🧑🏾‍🦲 Solo puede agendar con hasta *7 días* de anticipación.\n\nFecha límite: ${formatearFecha(maxFecha)}`, botonesNavegacion());
+      return;
+    }
+
+    if (esFechaOrdenDeLlegada(fechaLocal)) {
+      await this.avanzarAFecha(telefono, contexto, conversacionId, AVISO_ORDEN_DE_LLEGADA);
       return;
     }
 
